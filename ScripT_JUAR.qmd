@@ -1,0 +1,84 @@
+---
+Titulo: "Trabajo_1_Genome-wide analysis of genetic diversity in a germplasm collection including wild relatives and interspecific clones of garden asparagus"
+Referencias: https://doi.org/10.3389/fpls.2023.1187663
+Curso: Diversidad Genetica
+Estudiante: Jose Ulises Arevalo Rodriguez
+---
+
+```{r}
+DE
+#Comando de libreria
+
+source('https://inkaverse.com/setup.r')
+
+```
+
+```{r}
+#Importar la primera hoja por defecto
+
+url <- "https://docs.google.com/spreadsheets/d/1vndj_EaHTAxHs2FQjs7PXQTNC65igP1m6thQMp11-3c/edit?gid=0#gid=0"
+
+gs <- as_sheets_id(url)
+
+ploi <- range_read(ss = gs, sheet = "STable1")
+
+feno <- range_read(ss = gs, sheet = "STable2") %>% # ctrl + shit + m
+  rename_all(~ str_replace_all(., " ", "_")) %>% 
+  mutate(across(2:ncol(.), ~gsub("-", NA, .)))  
+
+str(feno)
+str(ploi)
+```
+
+```{r}
+# Unir base de datos
+
+fb <- merge(feno, ploi) %>% #Fusionar tablas
+  dplyr::select(Genotype, Type, Ploidy, Sex, Species, everything()) %>% 
+  mutate(across(Plant_number:ncol(.), ~ as.numeric(.)))
+
+str(fb)#Inspeccionar tabla
+
+fb %>% kable()
+
+
+```
+
+```{r}
+# Análisis de componentes principales - PCA
+
+mv <- PCA(X = fb, scale.unit = T, quali.sup = 1:5, graph = F)#scale_normaliza datos #quali_variables cuaitativas #graphF_silencia graficos automaticos
+
+var <- plot.PCA(mv, choix = c("var"), cex=0.7)#Muetsra las relaciones entre variables y componentes#cex_ajustar tamaño
+
+ind <- plot.PCA(mv, choix = c("ind"), cex=0.7
+                , label = "ind"
+                , invisible = "quali"
+                , habillage = 4
+)#Grafica
+
+list(var, ind) %>% 
+  plot_grid(plotlist = ., ncol = 2, labels = "auto")#unificar los dos graficos de variables e individuos
+
+
+summary(mv, nbelements = Inf, nb.dec = 2)
+pcainfo <- factoextra::get_pca_var(mv)
+pcainfo$cor
+pcainfo$contrib#Conocimiento de la importancia y contribucion
+```
+
+```{r}
+##Analisis de Cluster##
+
+ls <- HCPC(mv, graph = F, nb.clust=-1)
+
+plot.HCPC(cls, choice = "tree", draw.tree = F)
+plot.HCPC(cls, choice = "map", draw.tree = F)
+
+map <- \(){
+  plot.HCPC(cls, choice = "map", nb.clust=-1, draw.tree = F)
+}
+
+list(var, map) %>% 
+  plot_grid(plotlist = ., ncol = 2, labels = "auto")
+```
